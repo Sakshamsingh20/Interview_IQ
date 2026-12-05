@@ -84,9 +84,14 @@ app.mount(
 # HOME
 # ==========================================
 
-@app.get("/")
-def home():
+@app.get("/health")
+def health():
+    return {"status": "ok", "message": "InterviewIQ Backend Running"}
 
-    return {
-        "message": "InterviewIQ Backend Running 🚀"
-    }
+
+if os.path.isdir("frontend/dist"):
+    app.mount("/", StaticFiles(directory="frontend/dist", html=True), name="frontend")
+else:
+    @app.get("/")
+    def home():
+        return {"message": "InterviewIQ Backend Running"}
