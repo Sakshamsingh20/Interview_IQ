@@ -1,11 +1,13 @@
 # InterviewIQ — AI Resume Analyzer, ATS Checker & Voice Interview Assistant
 
 [![Deploy Interview_IQ Frontend to Pages](https://github.com/Sakshamsingh20/Interview_IQ/actions/workflows/deploy-pages.yml/badge.svg)](https://github.com/Sakshamsingh20/Interview_IQ/actions/workflows/deploy-pages.yml)
-[![Live App](https://img.shields.io/badge/Live%20Frontend-GitHub%20Pages-2563eb)](https://sakshamsingh20.github.io/Interview_IQ/)
+[![Live Full-Stack App](https://img.shields.io/badge/Live%20Full--Stack%20App-Render-10b981)](https://interview-iq-api-yu53.onrender.com)
+[![Live Frontend](https://img.shields.io/badge/Live%20Frontend-GitHub%20Pages-2563eb)](https://sakshamsingh20.github.io/Interview_IQ/)
 
-**InterviewIQ** is a full-stack AI career & interview preparation platform built with **React + Vite + Tailwind CSS** and **FastAPI**, powered by **Gemini AI** and **Whisper** for resume parsing, ATS compatibility scoring, interactive AI chat, and voice/text mock interviews.
+**InterviewIQ** is a full-stack AI career & interview preparation platform built with **React + Vite + Tailwind CSS (Mirror Glass UI)** and **FastAPI**, powered by **Gemini AI** and **Whisper** for live multi-factor ATS scoring, JD keyword matching, interactive AI chat, and voice mock interviews.
 
-- **Live Frontend (GitHub Pages):** https://sakshamsingh20.github.io/Interview_IQ/
+- **Live Full-Stack App (UI + Backend API):** https://interview-iq-api-yu53.onrender.com
+- **Live Frontend Mirror (GitHub Pages):** https://sakshamsingh20.github.io/Interview_IQ/
 
 ## Architecture & Execution Flow
 
