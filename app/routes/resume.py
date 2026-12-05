@@ -11,9 +11,14 @@ router = APIRouter()
 # 🔥 LOAD AI MODEL
 # =========================================================
 
-model = SentenceTransformer(
-    'all-MiniLM-L6-v2'
-)
+_model = None
+
+
+def _get_model():
+    global _model
+    if _model is None:
+        _model = SentenceTransformer('all-MiniLM-L6-v2')
+    return _model
 
 # =========================================================
 # 🔹 EXTRACT TEXT
@@ -153,7 +158,7 @@ def semantic_score(
     resume_text,
     jd_text
 ):
-
+    model = _get_model()
     resume_embedding = model.encode(
         resume_text,
         convert_to_tensor=True
