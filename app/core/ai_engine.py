@@ -1,13 +1,8 @@
-from sentence_transformers import SentenceTransformer, util
+import math
+import re
+from collections import Counter
 
-_model = None
-
-
-def _get_model():
-    global _model
-    if _model is None:
-        _model = SentenceTransformer('all-MiniLM-L6-v2')
-    return _model
+import numpy as np
 
 # 🔹 Define roles and skills
 ROLES = {
@@ -19,18 +14,26 @@ ROLES = {
 }
 
 
-def analyze_resume(resume_text):
-    model = _get_model()
-    resume_embedding = model.encode(resume_text, convert_to_tensor=True)
+def _cosine_sim(text_a: str, text_b: str) -> float:
+    tok_a = re.findall(r"[a-z0-9\+\#/]{2,}", text_a.lower())
+    tok_b = re.findall(r"[a-z0-9\+\#/]{2,}", text_b.lower())
+    if not tok_a or not tok_b:
+        return 0.0
+    vocab = sorted(set(tok_a) | set(tok_b))
+    ca, cb = Counter(tok_a), Counter(tok_b)
+    va = np.array([ca[w] * (1.0 + math.log(2.0 / ((w in ca) + (w in cb)))) for w in vocab], dtype=np.float64)
+    vb = np.array([cb[w] * (1.0 + math.log(2.0 / ((w in ca) + (w in cb)))) for w in vocab], dtype=np.float64)
+    denom = float(np.linalg.norm(va) * np.linalg.norm(vb))
+    return float(np.dot(va, vb) / denom) if denom > 0.0 else 0.0
 
+
+def analyze_resume(resume_text):
     scores = {}
 
     # 🔹 Compare with each role
     for role, skills in ROLES.items():
         skill_text = " ".join(skills)
-        skill_embedding = model.encode(skill_text, convert_to_tensor=True)
-
-        similarity = util.cos_sim(resume_embedding, skill_embedding).item()
+        similarity = _cosine_sim(resume_text, skill_text)
         scores[role] = round(similarity * 100, 2)
 
     # 🔹 Sort roles
