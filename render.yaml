@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: interview-iq-api
+    env: docker
+    plan: free
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ALLOWED_ORIGINS
+        value: https://sakshamsingh20.github.io

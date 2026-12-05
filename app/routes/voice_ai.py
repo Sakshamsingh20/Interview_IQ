@@ -32,7 +32,14 @@ gemini_model = genai.GenerativeModel(
 # LOAD WHISPER
 # ==========================================
 
-whisper_model = whisper.load_model("base")
+_whisper_model = None
+
+
+def _get_whisper_model():
+    global _whisper_model
+    if _whisper_model is None:
+        _whisper_model = whisper.load_model("base")
+    return _whisper_model
 
 # ==========================================
 # VOICE CHAT API
@@ -70,7 +77,7 @@ async def talk_to_ai(
         # SPEECH TO TEXT
         # ======================================
 
-        result = whisper_model.transcribe(
+        result = _get_whisper_model().transcribe(
             temp_audio_path
         )
 
@@ -100,12 +107,6 @@ Keep answers conversational and helpful.
 
         ai_response = response.text
 
-        # ======================================
-        # DELETE TEMP AUDIO
-        # ======================================
-
-        os.remove(temp_audio_path)
-
         return {
 
             "user_text": user_text,
@@ -121,3 +122,6 @@ Keep answers conversational and helpful.
         return {
             "error": str(e)
         }
+    finally:
+        if "temp_audio_path" in locals() and os.path.exists(temp_audio_path):
+            os.remove(temp_audio_path)

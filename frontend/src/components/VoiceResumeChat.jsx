@@ -1,6 +1,8 @@
 import React, { useState } from "react";
 import axios from "axios";
 
+const API_BASE = import.meta.env.VITE_API_URL || "http://127.0.0.1:8001";
+
 export default function VoiceResumeChat() {
 
     const [question, setQuestion] = useState("");
@@ -88,7 +90,7 @@ export default function VoiceResumeChat() {
             );
 
             const response = await axios.post(
-                "http://127.0.0.1:8001/chat/resume-chat",
+                `${API_BASE}/chat/resume-chat`,
                 formData
             );
 

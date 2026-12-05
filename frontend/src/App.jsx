@@ -15,6 +15,8 @@ import {
 
 import { motion } from "framer-motion";
 
+const API_BASE = import.meta.env.VITE_API_URL || "http://127.0.0.1:8001";
+
 export default function App() {
 
   // =====================================================
@@ -88,7 +90,7 @@ export default function App() {
       );
 
       const response = await axios.post(
-        "http://127.0.0.1:8001/resume/analyze",
+        `${API_BASE}/resume/analyze`,
         formData
       );
 
@@ -143,7 +145,7 @@ export default function App() {
       );
 
       const response = await axios.post(
-        "http://127.0.0.1:8001/chat/resume-chat",
+        `${API_BASE}/chat/resume-chat`,
         formData
       );
 
@@ -246,7 +248,7 @@ export default function App() {
           setLoading(true);
 
           const response = await axios.post(
-            "http://127.0.0.1:8001/voice-ai/talk",
+            `${API_BASE}/voice-ai/talk`,
             formData,
             {
               headers: {
