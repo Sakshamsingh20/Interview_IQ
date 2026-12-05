@@ -170,48 +170,108 @@ def semantic_score(
 # 🔹 ATS SCORE
 # =========================================================
 
-def calculate_ats_score(
-    resume_text,
-    skills
-):
+_STOPWORDS = {
+    "the", "and", "for", "with", "that", "this", "from", "are", "was", "were", "will",
+    "have", "has", "had", "you", "your", "our", "their", "about", "into", "using",
+    "work", "working", "team", "role", "job", "looking", "candidate", "should", "must",
+    "ability", "strong", "good", "knowledge", "experience", "skills", "required",
+    "preferred", "years", "year", "degree", "bachelor", "master", "etc", "such",
+}
 
-    score = 35
+_ACTION_VERBS = {
+    "architected", "automated", "built", "created", "delivered", "deployed", "designed",
+    "developed", "engineered", "enhanced", "executed", "implemented", "improved",
+    "increased", "integrated", "launched", "led", "managed", "migrated", "optimized",
+    "reduced", "refactored", "scaled", "spearheaded", "streamlined", "tested",
+}
 
-    text = resume_text.lower()
 
-    # Skills
-    score += min(len(skills) * 2, 25)
+def _extract_jd_terms(jd_text: str) -> list[str]:
+    tokens = re.findall(r"[a-z0-9\+\#\.]{2,}", jd_text.lower())
+    seen = []
+    for tok in tokens:
+        if tok not in _STOPWORDS and not tok.isdigit() and tok not in seen:
+            seen.append(tok)
+    return seen[:40]
 
-    # Projects
-    if "project" in text:
-        score += 10
 
-    # Experience
-    if (
-        "experience" in text or
-        "internship" in text
-    ):
-        score += 10
+def compute_ats_breakdown(
+    resume_text: str,
+    job_description: str,
+    resume_skills: list[str],
+    jd_skills: list[str],
+) -> dict:
+    """Compute a dynamic, multi-factor ATS score (0-100) from real resume & JD signals."""
+    text_lower = resume_text.lower()
+    resume_tokens = set(re.findall(r"[a-z0-9\+\#\.]{2,}", text_lower))
 
-    # GitHub
-    if "github" in text:
-        score += 5
+    # 1. JD Keyword Alignment (35 pts)
+    jd_terms = list(set(jd_skills) | set(_extract_jd_terms(job_description)))
+    if jd_terms:
+        hits = [t for t in jd_terms if t in resume_tokens or t in text_lower]
+        kw_ratio = len(hits) / len(jd_terms)
+    else:
+        kw_ratio = min(len(resume_skills) / 10.0, 1.0)
+    kw_pts = round(kw_ratio * 35.0, 1)
 
-    # Numbers / achievements
-    if any(char.isdigit() for char in text):
-        score += 5
+    # 2. Quantified Impact & Metrics (20 pts)
+    metrics_matches = re.findall(
+        r"\b\d+(?:\.\d+)?\s*(?:%|x|\+|k|m|b|ms|sec|s|hrs|days|crore|lakh|inr|\$)",
+        text_lower,
+    )
+    impact_count = len(metrics_matches)
+    impact_pts = round(min(impact_count / 6.0, 1.0) * 20.0, 1)
 
-    # Contact
-    if "@" in text:
-        score += 5
+    # 3. Action Verb Density (15 pts)
+    found_verbs = [v for v in _ACTION_VERBS if re.search(rf"\b{v}\b", text_lower)]
+    verb_count = len(found_verbs)
+    verb_pts = round(min(verb_count / 8.0, 1.0) * 15.0, 1)
 
-    # Resume Length
-    words = len(text.split())
+    # 4. Section & Contact Completeness (15 pts)
+    checks = {
+        "email": bool(re.search(r"[\w\.-]+@[\w\.-]+\.\w+", text_lower)),
+        "links": ("github" in text_lower or "linkedin" in text_lower or "portfolio" in text_lower),
+        "experience": ("experience" in text_lower or "internship" in text_lower),
+        "projects": ("project" in text_lower),
+        "education": ("education" in text_lower or "b.tech" in text_lower or "university" in text_lower or "vit" in text_lower),
+        "skills": ("skill" in text_lower or len(resume_skills) >= 3),
+    }
+    section_pts = round((sum(checks.values()) / len(checks)) * 15.0, 1)
 
-    if words > 250:
-        score += 5
+    # 5. Word Count & Readability Hygiene (15 pts)
+    words = len(text_lower.split())
+    if 280 <= words <= 850:
+        readability_pts = 15.0
+    elif words < 280:
+        readability_pts = round((words / 280.0) * 15.0, 1)
+    else:
+        readability_pts = round(max(15.0 - ((words - 850) / 100.0), 6.0), 1)
 
-    return min(score, 100)
+    total_ats = round(min(kw_pts + impact_pts + verb_pts + section_pts + readability_pts, 100.0), 1)
+
+    suggestions = []
+    if kw_ratio < 0.55 and jd_terms:
+        suggestions.append("Incorporate more exact keywords from the Job Description.")
+    if impact_count < 3:
+        suggestions.append("Add quantified metrics (e.g., 'reduced latency by 35%', 'scaled to 10k+ users').")
+    if verb_count < 5:
+        suggestions.append("Start bullet points with strong engineering action verbs (Architected, Optimized, Deployed).")
+    if not checks["links"]:
+        suggestions.append("Include clickable GitHub / LinkedIn profile links.")
+    if words < 250:
+        suggestions.append("Expand project and experience descriptions (aim for 300–750 words).")
+
+    return {
+        "ats_score": total_ats,
+        "breakdown": {
+            "keyword_alignment": {"score": kw_pts, "max": 35},
+            "quantified_impact": {"score": impact_pts, "max": 20, "count": impact_count},
+            "action_verbs": {"score": verb_pts, "max": 15, "count": verb_count},
+            "section_completeness": {"score": section_pts, "max": 15, "checks": checks},
+            "readability": {"score": readability_pts, "max": 15, "words": words},
+        },
+        "suggestions": suggestions,
+    }
 
 
 # =========================================================
@@ -352,12 +412,14 @@ def analyze_resume(
     final_score = min(final_score, 100)
 
     # =====================================================
-    # ATS SCORE
+    # ATS SCORE (DYNAMIC MULTI-FACTOR BREAKDOWN)
     # =====================================================
 
-    ats_score = calculate_ats_score(
+    ats_report = compute_ats_breakdown(
         resume_text,
-        resume_skills
+        job_description,
+        resume_skills,
+        jd_skills,
     )
 
     # =====================================================
@@ -373,16 +435,12 @@ def analyze_resume(
     # =====================================================
 
     return {
-
         "jd_match_score": final_score,
-
-        "ats_score": ats_score,
-
+        "ats_score": ats_report["ats_score"],
+        "ats_breakdown": ats_report["breakdown"],
+        "suggestions": ats_report["suggestions"],
         "matched_skills": matched,
-
         "missing_skills": missing,
-
         "resume_skills": resume_skills,
-
-        "suggested_roles": roles
+        "suggested_roles": roles,
     }
