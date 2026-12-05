@@ -1,7 +1,7 @@
 services:
   - type: web
     name: interview-iq-api
-    env: docker
+    runtime: docker
     plan: free
     envVars:
       - key: GEMINI_API_KEY
