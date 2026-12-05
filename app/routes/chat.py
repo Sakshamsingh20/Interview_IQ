@@ -54,9 +54,11 @@ except Exception as e:
 MODEL_NAME = None
 
 priority_models = [
+    "models/gemini-2.5-flash",
+    "models/gemini-2.5-pro",
+    "models/gemini-2.0-flash",
     "models/gemini-1.5-flash",
     "models/gemini-1.5-pro",
-    "models/gemini-pro"
 ]
 
 for model_name in priority_models:
@@ -66,7 +68,11 @@ for model_name in priority_models:
         break
 
 if not MODEL_NAME and AVAILABLE_MODELS:
-    MODEL_NAME = AVAILABLE_MODELS[0]
+    text_models = [
+        m for m in AVAILABLE_MODELS
+        if not any(tag in m.lower() for tag in ("tts", "image", "audio", "robotics", "computer-use"))
+    ]
+    MODEL_NAME = text_models[0] if text_models else AVAILABLE_MODELS[0]
 
 if not MODEL_NAME:
     raise Exception("No Gemini model available")
