@@ -4,11 +4,15 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
+from app.db.base import Base
+from app.db.database import engine
 from app.routes import auth
 from app.routes import user
 from app.routes import resume
 from app.routes import chat
 from app.routes import voice_ai
+
+Base.metadata.create_all(bind=engine)
 
 app = FastAPI(
     title="InterviewIQ API",
